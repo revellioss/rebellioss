@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Прости меня Даша</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0a0a0a; overflow: hidden; }
+    canvas { display: block; }
+    #center-text {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #center-text h1 {
+      font-family: 'Georgia', serif;
+      font-size: clamp(1.2rem, 4vw, 2.8rem);
+      color: #fff;
+      text-shadow:
+        0 0 10px #ff4d88,
+        0 0 20px #ff4d88,
+        0 0 40px #ff1a66,
+        0 0 80px #ff1a66;
+      letter-spacing: 0.08em;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.85; text-shadow: 0 0 10px #ff4d88, 0 0 20px #ff4d88, 0 0 40px #ff1a66; }
+      50%        { opacity: 1;    text-shadow: 0 0 20px #ff6da8, 0 0 40px #ff4d88, 0 0 80px #ff1a66, 0 0 120px #ff0055; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="center-text">
+  <h1>прости меня даша</h1>
+</div>
+
+<!-- SVG heart path (hidden, used only for sampling) -->
+<svg style="position:absolute;visibility:hidden;width:0;height:0">
+  <path id="heart-path" d="M300,100 C300,100 150,-50 50,50 C-50,150 50,300 300,480 C550,300 650,150 550,50 C450,-50 300,100 300,100 Z"/>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
+<script>
+// ── Three.js setup ──────────────────────────────────────────────────
+const W = window.innerWidth, H = window.innerHeight;
+const scene    = new THREE.Scene();
+const camera   = new THREE.PerspectiveCamera(60, W / H, 0.1, 2000);
+camera.position.z = 600;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+// ── Sample points from SVG heart path ───────────────────────────────
+const path   = document.querySelector("#heart-path");
+const length = path.getTotalLength();
+const vertices = [];
+
+for (let i = 0; i < length; i += 0.6) {
+  const point  = path.getPointAtLength(i);
+  // centre the heart: path spans ~600×580, offset to 0,0
+  const vec = new THREE.Vector3(point.x - 300, -(point.y - 240), 0);
+  // scatter initial positions randomly
+  vec.x += (Math.random() - 0.5) * 30;
+  vec.y += (Math.random() - 0.5) * 30;
+  vec.z += (Math.random() - 0.5) * 70;
+  vertices.push(vec);
+}
+
+// ── Build point geometry ─────────────────────────────────────────────
+const geometry = new THREE.BufferGeometry();
+const positions = new Float32Array(vertices.length * 3);
+vertices.forEach((v, i) => { positions[i*3]=v.x; positions[i*3+1]=v.y; positions[i*3+2]=v.z; });
+geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+const material = new THREE.PointsMaterial({
+  color: 0xff2255,
+  size: 2.8,
+  sizeAttenuation: true,
+  transparent: true,
+  opacity: 0.9,
+});
+
+const points = new THREE.Points(geometry, material);
+scene.add(points);
+
+// ── GSAP timeline ────────────────────────────────────────────────────
+const tl = gsap.timeline({ repeat: -1, yoyo: true });
+
+vertices.forEach((vec, i) => {
+  const point = path.getPointAtLength(i * 0.6);
+  tl.from(vec, {
+    x: (Math.random() - 0.5) * 800,
+    y: (Math.random() - 0.5) * 800,
+    z: (Math.random() - 0.5) * 400,
+    ease: "power2.inOut",
+    duration: gsap.utils.random(2, 5),
+    onUpdate: () => {
+      positions[i*3]   = vec.x;
+      positions[i*3+1] = vec.y;
+      positions[i*3+2] = vec.z;
+      geometry.attributes.position.needsUpdate = true;
+    }
+  }, i * 0.002);
+});
+
+// ── Animate ──────────────────────────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+  points.rotation.y += 0.001;
+  renderer.render(scene, camera);
+}
+animate();
+
+// ── Resize ───────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
+</script>
+</body>
+</html>
