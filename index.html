@@ -1,133 +1,221 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Прости меня Даша я полнейший дебил идиот</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #0a0a0a; overflow: hidden; }
-    canvas { display: block; }
-    #center-text {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      text-align: center;
-      pointer-events: none;
-      z-index: 10;
-    }
-    #center-text h1 {
-      font-family: 'Georgia', serif;
-      font-size: clamp(1.2rem, 4vw, 2.8rem);
-      color: #fff;
-      text-shadow:
-        0 0 10px #ff4d88,
-        0 0 20px #ff4d88,
-        0 0 40px #ff1a66,
-        0 0 80px #ff1a66;
-      letter-spacing: 0.08em;
-      animation: pulse 2s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.85; text-shadow: 0 0 10px #ff4d88, 0 0 20px #ff4d88, 0 0 40px #ff1a66; }
-      50%        { opacity: 1;    text-shadow: 0 0 20px #ff6da8, 0 0 40px #ff4d88, 0 0 80px #ff1a66, 0 0 120px #ff0055; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Тебя зовут на свидание 💌</title>
+<style>
+  :root{
+    --pink:#f06090; --pink-d:#d83a6c; --pink-l:#ffe3ee;
+    --ink:#4a2d3d; --soft:#8a6b7a; --line:#f1d6e0;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html,body{min-height:100%;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,#ffd9e6,#fff0f5 50%,#ffe1ec);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px 14px; min-height:100vh; overflow-x:hidden; position:relative;
+  }
+  .confetti{position:fixed; inset:0; pointer-events:none; z-index:50;}
+
+  .card{
+    width:100%; max-width:380px;
+    background:#fff; border-radius:28px;
+    box-shadow:0 24px 60px rgba(190,60,110,.22);
+    overflow:hidden; position:relative;
+  }
+  .hero{
+    background:linear-gradient(160deg,#ffd6e6,#ffc2da);
+    padding:38px 20px 30px; text-align:center;
+  }
+  .hero .face{font-size:96px; line-height:1; animation:bob 2.4s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+
+  .body{padding:24px 22px 26px;}
+  .q{font-size:21px; font-weight:800; text-align:center; line-height:1.3; margin-bottom:6px;}
+  .hint{font-size:13px; color:var(--soft); text-align:center; margin-top:14px; min-height:18px;}
+
+  .row{display:flex; gap:12px; margin-top:20px; min-height:54px; align-items:center; justify-content:center;}
+  .btn{
+    flex:1; border:none; cursor:pointer; font-weight:700; font-size:17px;
+    padding:15px; border-radius:15px; transition:transform .15s;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--pink),var(--pink-d)); color:#fff;
+    box-shadow:0 10px 22px rgba(216,58,108,.4); width:100%;
+  }
+  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-ghost{background:var(--pink-l); color:var(--soft);}
+
+  .field{margin-top:16px; text-align:left;}
+  .field label{display:block; font-size:13px; font-weight:700; color:var(--soft); margin-bottom:6px;}
+  .field input{
+    width:100%; border:2px solid var(--line); border-radius:13px;
+    padding:13px 14px; font-size:16px; color:var(--ink); background:#fff8fb; font-family:inherit;
+  }
+  .field input:focus{outline:none; border-color:var(--pink);}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:18px;}
+  .food{
+    border:3px solid var(--line); border-radius:18px; padding:16px 8px 12px;
+    text-align:center; cursor:pointer; background:#fff8fb; transition:.18s;
+  }
+  .food .em{font-size:46px; line-height:1;}
+  .food .nm{font-size:14px; font-weight:700; margin-top:6px; color:var(--soft);}
+  .food.sel{border-color:var(--pink); background:var(--pink-l); transform:scale(1.03);}
+  .food.wide{grid-column:1 / -1;}
+
+  .sub{font-size:14px; color:var(--soft); text-align:center; margin-top:4px;}
+  .h2{font-size:21px; font-weight:800; text-align:center;}
+
+  .summary{
+    background:var(--pink-l); border-radius:15px; padding:14px 16px; margin-top:18px;
+    font-size:15px; color:var(--ink); text-align:center; line-height:1.5;
+  }
+  .summary b{color:var(--pink-d);}
+
+  .step{display:none;}
+  .step.active{display:block; animation:fade .4s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+</style>
 </head>
 <body>
+<div class="confetti" id="confetti"></div>
 
-<div id="center-text">
-  <h1>Прости меня Даша я полнейший дебил идиот</h1>
+<div class="card">
+  <div class="hero"><div class="face" id="face">🐰💗</div></div>
+  <div class="body">
+
+    <!-- ШАГ 1 -->
+    <div class="step active" id="s1">
+      <div class="q">Хочешь сходить со мной на свидание? 💕</div>
+      <div class="row">
+        <button class="btn btn-primary" id="yes" style="flex:1">Да</button>
+        <button class="btn btn-ghost" id="no">Нет</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <!-- ШАГ 2 -->
+    <div class="step" id="s2">
+      <div class="q">И так... Когда ты свободна?</div>
+      <div class="field">
+        <label>Дата</label>
+        <input type="date" id="date">
+      </div>
+      <div class="field">
+        <label>Время</label>
+        <input type="time" id="time">
+      </div>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="toFood()">Выбери дату 💕</button>
+    </div>
+
+    <!-- ШАГ 3 -->
+    <div class="step" id="s3">
+      <div class="h2">Что ты хочешь?</div>
+      <div class="sub">Выбери что тебе в кайф</div>
+      <div class="grid">
+        <div class="food" data-food="Пицца" onclick="pickFood(this)"><div class="em">🍕</div><div class="nm">Пицца</div></div>
+        <div class="food" data-food="Суши" onclick="pickFood(this)"><div class="em">🍣</div><div class="nm">Суши</div></div>
+        <div class="food wide" data-food="Бургер" onclick="pickFood(this)"><div class="em">🍔</div><div class="nm">Бургер</div></div>
+      </div>
+      <button class="btn btn-primary" style="margin-top:20px" onclick="toFinal()">Продолжить →</button>
+    </div>
+
+    <!-- ФИНАЛ -->
+    <div class="step" id="s4">
+      <div class="q">Рад, что не отказалась 💕</div>
+      <div class="summary" id="summary"></div>
+    </div>
+
+  </div>
 </div>
 
-<!-- SVG heart path (hidden, used only for sampling) -->
-<svg style="position:absolute;visibility:hidden;width:0;height:0">
-  <path id="heart-path" d="M300,100 C300,100 150,-50 50,50 C-50,150 50,300 300,480 C550,300 650,150 550,50 C450,-50 300,100 300,100 Z"/>
-</svg>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.5/gsap.min.js"></script>
 <script>
-// ── Three.js setup ──────────────────────────────────────────────────
-const W = window.innerWidth, H = window.innerHeight;
-const scene    = new THREE.Scene();
-const camera   = new THREE.PerspectiveCamera(60, W / H, 0.1, 2000);
-camera.position.z = 600;
+  const face = document.getElementById('face');
+  const hint = document.getElementById('hint');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setSize(W, H);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-document.body.appendChild(renderer.domElement);
-
-// ── Sample points from SVG heart path ───────────────────────────────
-const path   = document.querySelector("#heart-path");
-const length = path.getTotalLength();
-const vertices = [];
-
-for (let i = 0; i < length; i += 0.6) {
-  const point  = path.getPointAtLength(i);
-  // centre the heart: path spans ~600×580, offset to 0,0
-  const vec = new THREE.Vector3(point.x - 300, -(point.y - 240), 0);
-  // scatter initial positions randomly
-  vec.x += (Math.random() - 0.5) * 30;
-  vec.y += (Math.random() - 0.5) * 30;
-  vec.z += (Math.random() - 0.5) * 70;
-  vertices.push(vec);
-}
-
-// ── Build point geometry ─────────────────────────────────────────────
-const geometry = new THREE.BufferGeometry();
-const positions = new Float32Array(vertices.length * 3);
-vertices.forEach((v, i) => { positions[i*3]=v.x; positions[i*3+1]=v.y; positions[i*3+2]=v.z; });
-geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-
-const material = new THREE.PointsMaterial({
-  color: 0xff2255,
-  size: 2.8,
-  sizeAttenuation: true,
-  transparent: true,
-  opacity: 0.9,
-});
-
-const points = new THREE.Points(geometry, material);
-scene.add(points);
-
-// ── GSAP timeline ────────────────────────────────────────────────────
-const tl = gsap.timeline({ repeat: -1, yoyo: true });
-
-vertices.forEach((vec, i) => {
-  const point = path.getPointAtLength(i * 0.6);
-  tl.from(vec, {
-    x: (Math.random() - 0.5) * 800,
-    y: (Math.random() - 0.5) * 800,
-    z: (Math.random() - 0.5) * 400,
-    ease: "power2.inOut",
-    duration: gsap.utils.random(2, 5),
-    onUpdate: () => {
-      positions[i*3]   = vec.x;
-      positions[i*3+1] = vec.y;
-      positions[i*3+2] = vec.z;
-      geometry.attributes.position.needsUpdate = true;
+  // ---- убегающая кнопка "Нет" ----
+  const no = document.getElementById('no');
+  let runs = 0;
+  function runAway(){
+    runs++;
+    hint.textContent = 'ну попробуй нажми «Нет» 👆';
+    if(getComputedStyle(no).position !== 'fixed'){
+      const r = no.getBoundingClientRect();
+      no.style.position='fixed'; no.style.margin='0';
+      no.style.left=r.left+'px'; no.style.top=r.top+'px';
     }
-  }, i * 0.002);
-});
+    const pad=16;
+    const x=pad+Math.random()*(innerWidth-no.offsetWidth-pad*2);
+    const y=pad+Math.random()*(innerHeight-no.offsetHeight-pad*2);
+    no.style.left=x+'px'; no.style.top=y+'px';
+    no.style.transform='scale('+Math.max(.6,1-runs*.06)+')';
+  }
+  no.addEventListener('mouseover', runAway);
+  no.addEventListener('click', runAway);
+  no.addEventListener('touchstart', e=>{e.preventDefault(); runAway();}, {passive:false});
 
-// ── Animate ──────────────────────────────────────────────────────────
-function animate() {
-  requestAnimationFrame(animate);
-  points.rotation.y += 0.001;
-  renderer.render(scene, camera);
-}
-animate();
+  // ---- переходы по шагам ----
+  function go(id){
+    document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+  document.getElementById('yes').addEventListener('click', ()=>{
+    no.style.display='none';
+    face.textContent='🐰💞🐰';
+    go('s2');
+  });
 
-// ── Resize ───────────────────────────────────────────────────────────
-window.addEventListener('resize', () => {
-  const w = window.innerWidth, h = window.innerHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-});
+  let chosenDate='', chosenTime='', chosenFood='';
+
+  function toFood(){
+    const d=document.getElementById('date').value;
+    const t=document.getElementById('time').value;
+    if(!d || !t){ alert('Выбери дату и время 💕'); return; }
+    chosenDate=d; chosenTime=t;
+    face.textContent='🐰🍽️';
+    go('s3');
+  }
+
+  function pickFood(el){
+    document.querySelectorAll('.food').forEach(f=>f.classList.remove('sel'));
+    el.classList.add('sel');
+    chosenFood=el.dataset.food;
+  }
+
+  function toFinal(){
+    if(!chosenFood){ alert('Выбери что хочешь поесть 🍕'); return; }
+    const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    const [y,m,day]=chosenDate.split('-');
+    const human=parseInt(day)+' '+months[parseInt(m)-1]+' '+y;
+    const emoji={'Пицца':'🍕','Суши':'🍣','Бургер':'🍔'}[chosenFood];
+    document.getElementById('summary').innerHTML =
+      'Будь готова к <b>'+human+'</b> в <b>'+chosenTime+'</b><br>и захвати аппетит на <b>'+chosenFood+' '+emoji+'</b>';
+    face.textContent='🐰🎉';
+    go('s4');
+    burst();
+  }
+
+  // ---- сердечки-конфетти ----
+  function burst(){
+    const box=document.getElementById('confetti');
+    const e=['💕','💖','💗','❤️','💘'];
+    for(let i=0;i<50;i++){
+      const c=document.createElement('div');
+      c.textContent=e[Math.floor(Math.random()*e.length)];
+      c.style.cssText='position:fixed;top:-30px;left:'+Math.random()*100+'vw;font-size:'+(14+Math.random()*20)+'px;transition:transform 2.2s ease-in,opacity 2.2s;';
+      box.appendChild(c);
+      requestAnimationFrame(()=>{
+        c.style.transform='translateY('+(110+Math.random()*20)+'vh) rotate('+(Math.random()*720)+'deg)';
+        c.style.opacity='0';
+      });
+      setTimeout(()=>c.remove(),2300);
+    }
+  }
 </script>
 </body>
 </html>
